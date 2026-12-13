@@ -70,9 +70,80 @@ def load_env():
     inventory = to_inventory_input(inventory_raw)
     proc = to_procurement_input(proc_raw)
 
-    # Rich feature datasets (raw columns required by Inventory/Procurement agents).
-    inv_rich = pd.read_csv("4th_year_project_Inventory_Agent/data/inventory_dataset.csv")
-    proc_rich = pd.read_csv("4th_year_project_Procurement_Agent/data/procurement_dataset.csv")
+    # Rich feature datasets built directly from supply_chain/ (single source of truth).
+    inv_raw = pd.read_csv("data/supply_chain/inventory.csv")
+    demand_raw2 = pd.read_csv("data/supply_chain/demand.csv")
+    warehouses_raw = pd.read_csv("data/supply_chain/warehouses.csv")
+    products_raw = pd.read_csv("data/supply_chain/products.csv")
+    suppliers_raw = pd.read_csv("data/supply_chain/suppliers.csv")
+    proc_orders_raw = pd.read_csv("data/supply_chain/procurement_orders.csv")
+    shipments_raw = pd.read_csv("data/supply_chain/shipments.csv")
+    disruptions_raw = pd.read_csv("data/supply_chain/disruptions.csv")
+
+    # Build inventory rich frame from supply_chain
+    daily_dem = demand_raw2.groupby(["date", "sku_id"], as_index=False).agg(daily_demand=("qty_sold", "sum"))
+    inv_rich = inv_raw.merge(warehouses_raw, on="warehouse_id", how="left")
+    inv_rich = inv_rich.merge(daily_dem, on=["date", "sku_id"], how="left")
+    inv_rich["daily_demand"] = inv_rich["daily_demand"].fillna(0)
+    inv_rich = inv_rich.sort_values(["warehouse_id", "sku_id", "date"]).reset_index(drop=True)
+    inv_rich["beginning_inventory"] = inv_rich.groupby(["warehouse_id", "sku_id"])["on_hand"].shift(1).fillna(inv_rich["on_hand"])
+    inv_rich["ending_inventory"] = inv_rich["on_hand"]
+    inv_rich["in_transit_inventory"] = inv_rich["in_transit"]
+    inv_rich["incoming_replenishment"] = inv_rich["in_transit"].shift(1).fillna(0)
+    inv_rich["warehouse_capacity"] = inv_rich["capacity"]
+    inv_rich["unit_holding_cost"] = inv_rich["holding_mult"] * 0.5
+    inv_rich["stockout_penalty_cost"] = inv_rich["stockout_pen"]
+    inv_rich["ordering_cost"] = 50.0
+    inv_rich["lead_time_days"] = inv_rich["base_lt"]
+    g = inv_rich.groupby(["warehouse_id", "sku_id"])["daily_demand"]
+    inv_rich["demand_volatility_index"] = g.transform(lambda s: s.rolling(14, min_periods=1).std() / (s.rolling(14, min_periods=1).mean() + 1e-4))
+    inv_rich["supply_disruption_signal"] = 0.0
+    for _, d in disruptions_raw.iterrows():
+        mask = (pd.to_datetime(inv_rich["date"]) >= pd.to_datetime(d["start_date"])) & (pd.to_datetime(inv_rich["date"]) <= pd.to_datetime(d["end_date"]))
+        inv_rich.loc[mask, "supply_disruption_signal"] = d["severity"]
+    inv_rich["target_safety_stock"] = inv_rich["safety_stock"]
+    inv_rich["is_stockout_risk"] = (inv_rich["on_hand"] < inv_rich["safety_stock"]).astype(int)
+    inv_rich["inventory_regime"] = inv_rich.apply(lambda r: 2 if r["on_hand"] < r["safety_stock"]*0.5 else (1 if r["on_hand"] < r["safety_stock"] else 0), axis=1)
+    inv_rich["date"] = pd.to_datetime(inv_rich["date"])
+    inv_rich["day_of_week"] = inv_rich["date"].dt.dayofweek
+    inv_rich["month"] = inv_rich["date"].dt.month
+    inv_rich["is_weekend"] = (inv_rich["day_of_week"] >= 5).astype(int)
+    inv_rich["storage_utilization"] = inv_rich["on_hand"] / inv_rich["warehouse_capacity"]
+    inv_rich["days_of_supply"] = inv_rich["on_hand"] / (inv_rich["daily_demand"] + 1e-4)
+
+    # Build procurement rich frame from supply_chain
+    proc_raw = proc_orders_raw.merge(suppliers_raw, on="supplier_id", how="left", suffixes=("", "_sup"))
+    proc_raw = proc_raw.merge(shipments_raw, on="order_id", how="left")
+    proc_rich = pd.DataFrame({
+        "date": pd.to_datetime(proc_raw["order_date"]).dt.strftime("%Y-%m-%d"),
+        "day_of_week": pd.to_datetime(proc_raw["order_date"]).dt.dayofweek,
+        "month": pd.to_datetime(proc_raw["order_date"]).dt.month,
+        "is_weekend": (pd.to_datetime(proc_raw["order_date"]).dt.dayofweek >= 5).astype(int),
+        "supplier_id": proc_raw["supplier_id"],
+        "warehouse_id": proc_raw["warehouse_id"],
+        "sku_id": proc_raw["sku_id"],
+        "order_qty": proc_raw["qty"],
+        "order_quantity": proc_raw["qty"],
+        "unit_cost": proc_raw["cost_mult"] * 10,
+        "promised_lt": proc_raw["promised_lt"],
+        "actual_lt": proc_raw["actual_lt"],
+        "actual_lead_time": proc_raw["actual_lt"],
+        "delay_days": proc_raw["actual_lt"] - proc_raw["promised_lt"],
+        "is_delayed": (proc_raw["actual_lt"] > proc_raw["promised_lt"]).astype(int),
+        "supplier_capacity": proc_raw["capacity"],
+        "supplier_reliability": 1 - proc_raw["port_sens"],
+        "moq": proc_raw["moq"],
+        "fixed_order_cost": proc_raw["fixed_cost"],
+        "port_sensitivity": proc_raw["port_sens"],
+        "port_congestion_index": 0.3,
+        "supplier_utilization": 0.7,
+        "supply_shock_signal": 0.0,
+        "weather_risk_index": 0.2,
+        "demand_volatility_index": 0.3,
+        "supply_disruption_signal": 0.0,
+        "urgency_flag": 0,
+    })
+    proc_rich["date"] = pd.to_datetime(proc_rich["date"])
 
     # Align rich dataset dates to the synthetic simulation timeline by index.
     synth_dates = sorted(pd.to_datetime(demand["date"]).unique())
@@ -99,7 +170,7 @@ def main():
     warehouses = sorted(inv_df["warehouse_id"].unique())
 
     demand_agent = DemandAgent()
-    inventory_agent = InventoryAgent(auto_retrain_config=AutoRetrainConfig(test_days=20, min_samples_for_retrain=60, retrain_cooldown_days=1))
+    inventory_agent = InventoryAgent(auto_retrain_config=AutoRetrainConfig(test_days=20, min_samples_for_retrain=20, retrain_cooldown_days=1))
     procurement_agent = ProcurementAgent()
     try:
         procurement_agent._agent.load("models/procurement_agent")
@@ -267,18 +338,16 @@ def main():
                         if retrain and retrain.get("retrain_triggered"):
                             metrics["retrain_events"].append(retrain)
                             print(f"RETRAIN: {retrain}")
-                # Record raw data for retraining buffer
-                raw_row = {
-                    "date": day,
-                    "warehouse_id": wh,
-                    "sku_id": sku,
-                    "ending_inventory": actual_ss,  # approximate
-                    "daily_demand": actual_ss,  # approximate
-                    "target_safety_stock": actual_ss,
-                    "is_stockout_risk": 0,
-                    "inventory_regime": 0,
-                }
-                inventory_agent.record_sample_for_retrain(raw_row)
+                # Record raw data for retraining buffer from actual inv_rich row
+                raw_rows = inv_rich[
+                    (inv_rich["sku_id"] == sku)
+                    & (pd.to_datetime(inv_rich["date"]) == rday)
+                    & (inv_rich["warehouse_id"] == wh)
+                ]
+                if len(raw_rows) > 0:
+                    raw_row = raw_rows.iloc[0].to_dict()
+                    raw_row["date"] = str(raw_row["date"])[:10]
+                    inventory_agent.record_sample_for_retrain(raw_row)
             except Exception as _e:
                 print("DRIFT_ERR", repr(_e))
 
