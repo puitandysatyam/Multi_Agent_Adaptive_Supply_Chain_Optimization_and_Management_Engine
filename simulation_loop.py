@@ -116,24 +116,35 @@ def load_env():
     # Build procurement rich frame
     proc_raw = proc_orders_raw.merge(suppliers_raw, on="supplier_id", how="left", suffixes=("", "_sup"))
     proc_raw = proc_raw.merge(shipments_raw, on="order_id", how="left")
+    # Map supplier IDs to canonical names expected by trained model
+    supplier_id_map = {"S_Alpha": "Supplier_Alpha", "S_Beta": "Supplier_Beta",
+                       "S_Delta": "Supplier_Delta", "S_Gamma": "Supplier_Gamma"}
+    mapped_supplier = proc_raw["supplier_id"].map(lambda x: supplier_id_map.get(x, x))
+    # sup_ one-hot columns
+    sup_cols = {}
+    for sid in ["Supplier_Alpha", "Supplier_Beta", "Supplier_Delta", "Supplier_Gamma"]:
+        sup_cols[f"sup_{sid}"] = (mapped_supplier == sid).astype(int)
+
     proc_rich = pd.DataFrame({
         "date": pd.to_datetime(proc_raw["order_date"]).dt.strftime("%Y-%m-%d"),
         "day_of_week": pd.to_datetime(proc_raw["order_date"]).dt.dayofweek,
         "month": pd.to_datetime(proc_raw["order_date"]).dt.month,
         "is_weekend": (pd.to_datetime(proc_raw["order_date"]).dt.dayofweek >= 5).astype(int),
-        "supplier_id": proc_raw["supplier_id"],
+        "supplier_id": mapped_supplier,
         "warehouse_id": proc_raw["warehouse_id"],
         "sku_id": proc_raw["sku_id"],
         "order_qty": proc_raw["qty"],
         "order_quantity": proc_raw["qty"],
         "unit_cost": proc_raw["cost_mult"] * 10,
         "promised_lt": proc_raw["promised_lt"],
+        "promised_lead_time": proc_raw["promised_lt"],
         "actual_lt": proc_raw["actual_lt"],
         "actual_lead_time": proc_raw["actual_lt"],
         "delay_days": proc_raw["actual_lt"] - proc_raw["promised_lt"],
         "is_delayed": (proc_raw["actual_lt"] > proc_raw["promised_lt"]).astype(int),
         "supplier_capacity": proc_raw["capacity"],
         "supplier_reliability": 1 - proc_raw["port_sens"],
+        "supplier_reliability_prior": 1 - proc_raw["port_sens"],
         "moq": proc_raw["moq"],
         "fixed_order_cost": proc_raw["fixed_cost"],
         "port_sensitivity": proc_raw["port_sens"],
@@ -144,7 +155,10 @@ def load_env():
         "demand_volatility_index": 0.3,
         "supply_disruption_signal": 0.0,
         "urgency_flag": 0,
+        "fuel_price_index": 1.0,
     })
+    for col, val in sup_cols.items():
+        proc_rich[col] = val.values
     proc_rich["date"] = pd.to_datetime(proc_rich["date"])
 
     # Align dates to simulation timeline
@@ -379,7 +393,7 @@ def main(baseline=False):
             proc_allocated_qty = 0.0
             for alloc in proc_allocs:
                 if isinstance(alloc, dict):
-                    q = float(alloc.get("quantity", alloc.get("qty", 0)) or 0)
+                    q = float(alloc.get("allocated_qty", alloc.get("quantity", alloc.get("qty", 0))) or 0)
                     proc_allocated_qty += q
                     # lead time from suppliers
                     lt = 3
