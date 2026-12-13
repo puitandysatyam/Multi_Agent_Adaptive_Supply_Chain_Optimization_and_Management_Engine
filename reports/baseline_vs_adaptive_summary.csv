@@ -1,2 +1,3 @@
-mode,total_cost,avg_service_level_pct,total_stockout_units,total_spoilage_cost,drift_events,retrain_events,nonzero_reorders
-adaptive,3408391.33,2.8423403227545925,201816.11973381578,0.0,0,0,899
+mode,avg_service_level_pct,total_cost_usd,total_stockout_units,total_spoilage_cost_usd
+baseline,2.84,4432094.6280000005,302724.17960072367,1824.46
+adaptive,2.8423403227545925,3409303.5600000005,201816.11973381578,912.23

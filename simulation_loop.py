@@ -50,7 +50,7 @@ from agents.perishable_decay import (
 )
 
 DATA_DIR = "data/supply_chain"
-N_DAYS = 100
+N_DAYS = 300
 
 
 def load_env():
@@ -165,6 +165,7 @@ def load_env():
 
     # Pre-compute procurement features once
     proc_rich = _proc_create_features(proc_rich)
+    proc_rich = proc_rich.loc[:, ~proc_rich.columns.duplicated()]
 
     return demand, inventory, proc, inv_rich, proc_rich, disruptions_raw, warehouses_raw, suppliers_raw
 
@@ -199,9 +200,28 @@ def main(baseline=False):
             if "sku_id" not in w or w.get("sku_id") is None:
                 w["sku_id"] = getattr(inventory_agent, "_current_sku", None)
         ws = prepare_warehouse_states_with_perishables(list(warehouse_states), DEFAULT_PERISHABLE_PARAMS)
-        return base_opt(ws)
+        result = base_opt(ws)
+        total_spoilage = 0.0
+        spoilage_map = {}
+        for w in warehouse_states:
+            sku_id = w.get("sku_id")
+            params = DEFAULT_PERISHABLE_PARAMS.get(sku_id) if sku_id else None
+            if params and params.is_perishable:
+                sim = DecaySimulator(params)
+                _, sp = sim.simulate_decay(on_hand=float(w.get("current_inventory", 0)), daily_demand=float(w.get("daily_demand", 0)), days_ahead=opt.horizon_days)
+                spoilage_map[w["warehouse_id"]] = params.disposal_cost_per_unit * sp
+                total_spoilage += params.disposal_cost_per_unit * sp
+            else:
+                spoilage_map[w["warehouse_id"]] = 0.0
+        result["total_spoilage_cost"] = round(total_spoilage, 2)
+        result["total_cost_usd"] = round(result.get("total_cost_usd", 0.0) + total_spoilage, 2)
+        for plan in result.get("warehouse_plans", []):
+            wh_id = plan["warehouse_id"]
+            sc = spoilage_map.get(wh_id, 0.0)
+            plan["spoilage_cost"] = round(sc, 2)
+            plan["total_wh_cost"] = round(plan.get("total_wh_cost", 0.0) + sc, 2)
+        return result
 
-    print("DEBUG base_opt name:", getattr(base_opt, "__name__", base_opt))
     opt.optimize_replenishment = prepared_optimize
 
 
