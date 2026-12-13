@@ -1,0 +1,5 @@
+supplier_id,name,promised_lt,cost_mult,fixed_cost,capacity,moq,port_sens,region
+S_Alpha,Economy Primary,5.0,1.0,120,450,40,0.45,Asia
+S_Beta,Balanced Regional,4.0,1.12,95,350,25,0.2,EU
+S_Gamma,Offshore Bulk,8.0,0.84,210,600,80,0.85,Asia
+S_Delta,Express Backup,2.5,1.32,65,220,10,0.1,Local

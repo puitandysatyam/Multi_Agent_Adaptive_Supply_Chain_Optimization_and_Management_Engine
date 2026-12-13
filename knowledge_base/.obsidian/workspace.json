@@ -1,0 +1,227 @@
+{
+  "main": {
+    "id": "b1055a944fc406b7",
+    "type": "split",
+    "children": [
+      {
+        "id": "44f9e8cd97e3dc9a",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "bdb2747a96123ccb",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "01_Agents/Demand Forecasting Agent.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "Demand Forecasting Agent"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "746123a659dcbca6",
+    "type": "split",
+    "children": [
+      {
+        "id": "4ffc2bfa9ec4921b",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "f42a4ba41cf4f0fa",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "a0a99c723b67e5e0",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "005e2dfdd8e10639",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "3f9301e97b4f2e61",
+    "type": "split",
+    "children": [
+      {
+        "id": "f09d4bc00e1f174c",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "4565956c4c02c19a",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "01_Agents/Demand Forecasting Agent.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks"
+            }
+          },
+          {
+            "id": "0013d6a757a40800",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "01_Agents/Demand Forecasting Agent.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links"
+            }
+          },
+          {
+            "id": "dfbaf1007ae4da5b",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "137db83bc2e2da16",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "All properties"
+            }
+          },
+          {
+            "id": "dbbbb08eae538015",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "01_Agents/Demand Forecasting Agent.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false
+    }
+  },
+  "active": "bdb2747a96123ccb",
+  "lastOpenFiles": [
+    "06_Gaps_and_Future_Roadmap/Next_Steps_Plan.md",
+    "06_Gaps_and_Future_Roadmap/Implementation_Status.md",
+    "05_Research_Papers/Multi-Agent Supply Chain Integration Literature (2024-2025).md",
+    "03_Datasets_and_Benchmarks/Synthetic Supply Chain Dataset Generator.md",
+    "02_Methods_and_Algorithms/Real-World Supply Chain Data Architecture (ERP, WMS, TMS).md",
+    "06_Gaps_and_Future_Roadmap/Demand Agent - Implementation Tracker.md",
+    "06_Gaps_and_Future_Roadmap/Innovation - Auto-Retraining on Concept Drift.md",
+    "06_Gaps_and_Future_Roadmap/Future Upgrade - LSTM Temporal Extractor.md",
+    "02_Methods_and_Algorithms/Classical & Hybrid Machine Learning Forecasting (XGBoost, LSTM, RF).md",
+    "01_Agents/Demand Forecasting Agent.md",
+    "01_Agents/Manufacturing & Scheduling Agent.md",
+    "05_Research_Papers/Paper - Deep Learning Order Classification (Garine & Chakrabortty 2025).md",
+    "00_MOC_and_Architecture/_Master_Supply_Chain_Engine_MOC.md",
+    "Welcome.md",
+    "06_Gaps_and_Future_Roadmap/Computational Scalability & Edge Deployment Gap.md",
+    "06_Gaps_and_Future_Roadmap/Autonomous Multi-Agent Conflict Resolution Gap.md",
+    "06_Gaps_and_Future_Roadmap/Causal Inference vs Correlation in Supply Chains Gap.md",
+    "06_Gaps_and_Future_Roadmap/Multi-Echelon Stochastic Lead Time & Reverse Logistics Gap.md",
+    "06_Gaps_and_Future_Roadmap/Cold-Start & Zero-Shot SKU Generalization Gap.md",
+    "06_Gaps_and_Future_Roadmap/Synthetic Sensor Data & Hardware Validation Gap.md",
+    "05_Research_Papers/Paper - Unlocking Accurate Demand Predictive Analytics (2023).md",
+    "05_Research_Papers/Paper - Optimizing Inventory AI Forecasting (June 2025).md",
+    "05_Research_Papers/Paper - MARIOD Multi-Agent Reinforcement Learning (Yang et al. 2025).md",
+    "05_Research_Papers/Paper - Technological Sustainability Black-Box to Insight (Vacchi et al. 2025).md",
+    "05_Research_Papers/Paper - Drone Routing Metaheuristics (Lakhwani & Sinjana 2025).md",
+    "05_Research_Papers/Paper - DRL and Fractional Packing in Healthcare Waste (Khallaf et al. 2025).md",
+    "06_Gaps_and_Future_Roadmap",
+    "05_Research_Papers",
+    "04_Metrics_and_Evaluation",
+    "03_Datasets_and_Benchmarks",
+    "02_Methods_and_Algorithms",
+    "01_Agents",
+    "00_MOC_and_Architecture"
+  ]
+}

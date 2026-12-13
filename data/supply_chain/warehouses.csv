@@ -1,0 +1,4 @@
+warehouse_id,region,capacity,holding_mult,stockout_pen,base_lt
+WH_Central,Central,10000,0.9,1.0,4.5
+WH_North,North,7000,1.05,1.15,5.5
+WH_South,South,6000,1.18,1.25,6.0

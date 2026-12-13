@@ -1,0 +1,4 @@
+retailer_id,region,demand_mult
+R_Central,Central,1.25
+R_North,North,0.95
+R_South,South,0.85
