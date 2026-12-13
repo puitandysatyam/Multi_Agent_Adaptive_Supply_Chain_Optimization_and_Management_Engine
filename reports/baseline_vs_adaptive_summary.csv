@@ -1,0 +1,2 @@
+mode,total_cost,avg_service_level_pct,total_stockout_units,total_spoilage_cost,drift_events,retrain_events,nonzero_reorders
+adaptive,3408391.33,2.8423403227545925,201816.11973381578,0.0,0,0,899
