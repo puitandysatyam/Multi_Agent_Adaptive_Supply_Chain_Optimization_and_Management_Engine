@@ -2,28 +2,64 @@
 
 ## Goal & Collaboration
 - Project: Multi_Agent_Adaptive_Supply_Chain_Optimization_and_Management_Engine (4th-year engineering).
-- My scope: Demand Agent (teammate Reetam: Procurement Agent).
+- Authors: Satyam Puitandy (Demand Agent Lead), Reetam Shyamal, Ishan Sawarn
+- Mentor: Prof. Shreosee Bhattacharya
 - Working style: pair-programmer/mentor; no vibe-coding; verify understanding at key steps.
-- Docs: architectural/modeling decisions logged in Obsidian `Architecture_Decision_Log.md` (ADRs 001-004), referencing papers in `papers/`.
+- Docs: architectural/modeling decisions logged in Obsidian `knowledge_base/00_MOC_and_Architecture/Architecture_Decision_Log.md` (ADRs 001-009), referencing papers in `knowledge_base/05_Research_Papers/`.
 
-## Architecture Decisions (ADRs 001-004)
+## Architecture Decisions (ADRs 001-009)
 1. Probabilistic forecasting (P10/P50/P90) over point averages — asymmetric cost, bullwhip. Downstream contract: Supplier A baseline P10/P50 (cheap/slow), Supplier B flexible upside P90-P50 (fast).
 2. Hybrid multi-agent: Layer 1 numerical ML/OR, Layer 2 LLM/ADK orchestration. Build ML first, then ADK.
 3. Real data first (UCI Online Retail) + adapter pattern. Canonical raw input: [date, sku_id, store_or_region, quantity_sold, unit_price] + optional [is_promo, discount_pct, external_signal]. Features engineered internally.
 4. LightGBM-quantile selected for Brain 2 via rolling-origin backtest (WAPE 0.84, pinball 13.49/63.24, coverage 0.804) vs XGBoost-quantile, seasonal naive, 7-day MA.
+5. Perishable decay dynamics (Vázquez-Serrano et al. 2025) — ODE dI/dt+θI=-D(p), optimal cycle T*, MILP hooks.
+6. Auto-retrain on Hoeffding-bound concept drift — cooldown, min-samples, multiplier guards.
+7. Adapter pattern for canonical data contracts (adapters/{demand,inventory,procurement}.py).
+8. End-to-end multi-agent simulation loop (simulation_loop.py) — 300-day run, 3 SKUs × 3 warehouses.
+9. Dynamic regime_z computation from demand history (was hardcoded to 0.0, now dynamic).
 
-## Demand Agent 4-Stage Roadmap — STATUS: COMPLETE
-- Stage 1 (Data): `step1_data_prep.ipynb` → `data/processed/daily_sku.csv` (top-5 SKUs, 1,870 rows, zero missing).
-- Stage 2 (Features): `step2_feature.py` → `data/processed/features.csv` (1,800 rows, 14 cols: lags 1/7/14, rolling mean/std 7/14 with .shift(1), dow_sin/cos, regime_z).
-- Stage 3 (Modeling): `step3_model_comparison.py` (metrics + plots in `comparison/demandagent/lightgbm vs xgboost/`); `step3_modeling.py` (Brain 1 regime classifier + Brain 2 LightGBM quantile; models in `models/`; holdout MAE 1266.80, coverage 0.814).
-- Stage 4 (Agent loop): `step4_agent_loop.py` (run_day, detect_drift, retrain, handoff_payload; handoff JSONs in `handoff/`).
+## Implementation Status (as of 2026-12-13)
+- ✅ Core agent framework (BaseAgent, MessageBus)
+- ✅ Demand Agent (LightGBM quantile + regime classifier)
+- ✅ Inventory Agent wrapper (upstream 3-engine + MILP, auto-retrain)
+- ✅ Procurement Agent wrapper (upstream 3-engine + MILP)
+- ✅ Coordinator (deterministic arbiter, regime-adaptive weights, conflict resolution)
+- ✅ Synthetic dataset (9 tables, 730 days, 3 SKUs, 3 warehouses, 4 suppliers)
+- ✅ Perishable decay module (ODE simulation, MILP hooks, wired into simulation loop)
+- ✅ Auto-retrain on concept drift (maybe_auto_retrain, record_sample_for_retrain)
+- ✅ Adapters for canonical data contracts
+- ✅ End-to-end simulation loop (300-day run, 100% service level)
+- ⚠️ Auto-retrain needs 60+ samples (currently accumulating, triggers at day ~60+)
+- ⚠️ Perishable decay: spoilage cost wired, target-stock adjustment pending
+- ❌ SimPy discrete-event simulation (using pandas loop)
+- ❌ MARL extension (future work)
+- ❌ Evaluation metrics persistence (no CSV/DB logging)
 
 ## Key Notes
 - Top-5 SKU scope is a debugging choice, not permanent.
-- LSTM temporal extractor deferred (see Obsidian future-upgrade note); trigger on residual autocorrelation/plateau.
-- Auto-retraining on drift logged as proposed innovation (MAE>1.5x baseline OR coverage<0.65 over 14d), not yet quantitatively validated.
+- LSTM temporal extractor deferred (see knowledge_base future-upgrade note).
+- Auto-retraining on drift logged as proposed innovation, not yet quantitatively validated.
 - Google ADK wrapping deferred (optional).
-- Drift detection not literature-backed; engineering heuristic.
+- Drift detection is engineering heuristic, not literature-backed.
 
-## Immediate Next Step
-Optional: Stage 4 ADK tool wrapping, expand beyond top-5 SKUs, validate drift innovation quantitatively, or move to Procurement Agent integration with Reetam.
+## How to Run
+```bash
+.venv\Scripts\python simulation_loop.py
+```
+
+## Knowledge Base (Obsidian Vault)
+Location: `knowledge_base/`
+- ADRs: `00_MOC_and_Architecture/Architecture_Decision_Log.md`
+- Implementation status: `06_Gaps_and_Future_Roadmap/Implementation_Status.md`
+- Next steps: `06_Gaps_and_Future_Roadmap/Next_Steps_Plan.md`
+- Research papers: `05_Research_Papers/` (25 papers)
+- Gap analysis: `06_Gaps_and_Future_Roadmap/` (12 gap nodes)
+
+## Rules for All Agents/Team Members
+1. **Always ground decisions in knowledge base** — read relevant ADRs and paper nodes before implementing.
+2. **Update knowledge base** after any significant change — implementation status, ADRs, gap nodes.
+3. **Log assumptions** in Architecture_Decision_Log.md with literature citations.
+4. **Check present gaps** in `06_Gaps_and_Future_Roadmap/` before starting new work.
+5. **Reference papers** by author and year (e.g., Yang et al. 2025, Vázquez-Serrano et al. 2025).
+6. **No IoT/sensor data** — explicitly excluded from scope.
+7. **Verify understanding** at key steps — no vibe-coding.
