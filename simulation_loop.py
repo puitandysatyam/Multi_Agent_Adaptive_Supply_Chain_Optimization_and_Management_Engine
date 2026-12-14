@@ -50,7 +50,7 @@ from agents.perishable_decay import (
 )
 
 DATA_DIR = "data/supply_chain"
-N_DAYS = 300
+N_DAYS = 100
 
 
 def load_env():
@@ -188,7 +188,7 @@ def _dow_sin_cos(rday):
     return math.sin(2 * math.pi * rday.dayofweek / 7.0), math.cos(2 * math.pi * rday.dayofweek / 7.0)
 
 
-def main(baseline=False):
+def run_simulation(mode="adaptive"):
     demand_df, inv_df, proc_df, inv_rich, proc_rich, disruptions_raw, warehouses_raw, suppliers_raw = load_env()
     skus = sorted(demand_df["sku_id"].unique())
     warehouses = sorted(inv_df["warehouse_id"].unique())
@@ -349,7 +349,25 @@ def main(baseline=False):
 
             # Demand runs first via coordinator intra-cycle enrichment
 
-            decision = coord.run_cycle(sim_state)
+            if mode == "baseline":
+                # Naive baseline: 7-day MA forecast, no regime, no P10/P90, no perishable adjustment
+                naive_p50 = avg
+                decision = {
+                    "regime": "Normal",
+                    "demand": {"P10": naive_p50, "P50": naive_p50, "P90": naive_p50},
+                    "inventory": {"reorder_qty": max(0.0, naive_p50 * 7 - sum(on_hand[(wh, sku)] for wh in warehouses))},
+                    "procurement": {"allocations": [{"supplier_id": "Supplier_Alpha", "allocated_qty": max(0.0, naive_p50 * 7 - sum(on_hand[(wh, sku)] for wh in warehouses)), "quantity": max(0.0, naive_p50 * 7 - sum(on_hand[(wh, sku)] for wh in warehouses))}]},
+                    "conflict_resolved": False,
+                }
+                # Naive single-supplier ordering, no MILP
+                reorder_qty = decision["inventory"]["reorder_qty"]
+                proc_allocs = decision["procurement"]["allocations"]
+                spoilage_val = 0.0
+                total_cost = reorder_qty * 10.0
+                drift_detected = False
+                retrain_triggered = False
+            else:
+                decision = coord.run_cycle(sim_state)
             if day == dates[5] and sku == skus[0]:
                 inv_frame.to_csv("debug_inv_frame.csv", index=False)
                 print("  saved inv_frame", inv_frame.shape)
@@ -410,7 +428,6 @@ def main(baseline=False):
                     wh = alloc.get("warehouse_id", warehouses[0])
                     in_transit.append({"arrival_day": str(arrival.date()), "wh": wh, "sku": sku, "qty": q})
 
-            # Drift monitoring
             drift_detected = False
             retrain_triggered = False
             try:
@@ -439,13 +456,6 @@ def main(baseline=False):
             except Exception as e:
                 pass
 
-            # Baseline mode: naive single-supplier ordering (no multi-agent)
-            if baseline:
-                reorder_qty = total_demand * 7  # naive: 7-day cover
-                proc_allocated_qty = reorder_qty
-                proc_allocs = [{"supplier_id": "S_Alpha", "quantity": reorder_qty}]
-                total_cost = reorder_qty * 10  # naive cost estimate
-                svc = svc  # keep honest
 
             metrics["cost"].append(float(total_cost or 0.0))
             metrics["spoilage"].append(float(spoilage_val or 0.0))
@@ -489,32 +499,55 @@ def main(baseline=False):
 
 
 if __name__ == "__main__":
+    import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--baseline", action="store_true", help="Run baseline comparison mode")
+    parser.add_argument("--mode", choices=["adaptive", "baseline", "both"], default="both")
     args = parser.parse_args()
-    main(baseline=args.baseline)
-    # Save baseline summary if baseline mode
-    if args.baseline:
-        # Compare with adaptive (re-run adaptive quickly? skip for now)
-        pass
-    # Always also produce baseline_vs_adaptive_summary by running both
-    # (handled below)
-    # Run adaptive if not baseline
-    if not args.baseline:
-        # Produce comparison summary by loading adaptive metrics
-        try:
-            adaptive = pd.read_csv("reports/simulation_daily_metrics.csv")
-            # Baseline approximated: recompute naive
-            summary = pd.DataFrame([{
-                "mode": "adaptive",
-                "total_cost": adaptive["total_cost_usd"].sum(),
-                "avg_service_level_pct": adaptive["service_level_pct"].mean(),
-                "total_stockout_units": adaptive["stockout_qty"].sum(),
-                "total_spoilage_cost": adaptive["spoilage_cost_usd"].sum(),
-                "drift_events": int(adaptive["drift_detected"].sum()),
-                "retrain_events": int(adaptive["retrain_triggered"].sum()),
-                "nonzero_reorders": int((adaptive["reorder_qty"] > 0).sum()),
-            }])
-            summary.to_csv("reports/baseline_vs_adaptive_summary.csv", index=False)
-        except Exception:
-            pass
+
+    os.makedirs("reports", exist_ok=True)
+
+    if args.mode in ("adaptive", "both"):
+        run_simulation(mode="adaptive")
+        # Save adaptive metrics (already saved by run_simulation)
+        adaptive_df = pd.read_csv("reports/simulation_daily_metrics.csv")
+        adaptive_row = {
+            "mode": "adaptive",
+            "total_cost": adaptive_df["total_cost_usd"].sum(),
+            "avg_service_level_pct": adaptive_df["service_level_pct"].mean(),
+            "total_stockout_units": adaptive_df["stockout_qty"].sum(),
+            "total_spoilage_cost": adaptive_df["spoilage_cost_usd"].sum(),
+            "drift_events": int(adaptive_df["drift_detected"].sum()),
+            "retrain_events": int(adaptive_df["retrain_triggered"].sum()),
+            "nonzero_reorders": int((adaptive_df["reorder_qty"] > 0).sum()),
+        }
+
+    if args.mode in ("baseline", "both"):
+        # Save adaptive metrics first if running both
+        if args.mode == "both":
+            import shutil
+            shutil.copy("reports/simulation_daily_metrics.csv", "reports/simulation_daily_metrics_adaptive.csv")
+        run_simulation(mode="baseline")
+        baseline_df = pd.read_csv("reports/simulation_daily_metrics.csv")
+        baseline_row = {
+            "mode": "baseline",
+            "total_cost": baseline_df["total_cost_usd"].sum(),
+            "avg_service_level_pct": baseline_df["service_level_pct"].mean(),
+            "total_stockout_units": baseline_df["stockout_qty"].sum(),
+            "total_spoilage_cost": baseline_df["spoilage_cost_usd"].sum(),
+            "drift_events": 0,
+            "retrain_events": 0,
+            "nonzero_reorders": int((baseline_df["reorder_qty"] > 0).sum()),
+        }
+
+    if args.mode == "both":
+        # Restore adaptive metrics
+        import shutil
+        shutil.copy("reports/simulation_daily_metrics_adaptive.csv", "reports/simulation_daily_metrics.csv")
+        summary = pd.DataFrame([baseline_row, adaptive_row])
+        summary.to_csv("reports/baseline_vs_adaptive_summary.csv", index=False)
+        print("\n=== Baseline vs Adaptive Summary ===")
+        print(summary.to_string(index=False))
+    elif args.mode == "adaptive":
+        print("Adaptive run complete.")
+    else:
+        print("Baseline run complete.")

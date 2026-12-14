@@ -4,21 +4,17 @@
     "type": "split",
     "children": [
       {
-        "id": "44f9e8cd97e3dc9a",
+        "id": "1949461bf45dcb62",
         "type": "tabs",
         "children": [
           {
-            "id": "bdb2747a96123ccb",
+            "id": "3576c24921f652d6",
             "type": "leaf",
             "state": {
-              "type": "markdown",
-              "state": {
-                "file": "01_Agents/Demand Forecasting Agent.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "Demand Forecasting Agent"
+              "type": "graph",
+              "state": {},
+              "icon": "lucide-git-fork",
+              "title": "Graph view"
             }
           }
         ]
@@ -188,8 +184,11 @@
       "bases:Create new base": false
     }
   },
-  "active": "bdb2747a96123ccb",
+  "active": "3576c24921f652d6",
   "lastOpenFiles": [
+    "05_Research_Papers/Paper - Hybrid ML Demand Forecasting (Sheikh et al. 2025).md",
+    "01_Agents/Demand Forecasting Agent.md",
+    "00_MOC_and_Architecture/_Master_Supply_Chain_Engine_MOC.md",
     "06_Gaps_and_Future_Roadmap/Next_Steps_Plan.md",
     "06_Gaps_and_Future_Roadmap/Implementation_Status.md",
     "05_Research_Papers/Multi-Agent Supply Chain Integration Literature (2024-2025).md",
@@ -199,10 +198,8 @@
     "06_Gaps_and_Future_Roadmap/Innovation - Auto-Retraining on Concept Drift.md",
     "06_Gaps_and_Future_Roadmap/Future Upgrade - LSTM Temporal Extractor.md",
     "02_Methods_and_Algorithms/Classical & Hybrid Machine Learning Forecasting (XGBoost, LSTM, RF).md",
-    "01_Agents/Demand Forecasting Agent.md",
     "01_Agents/Manufacturing & Scheduling Agent.md",
     "05_Research_Papers/Paper - Deep Learning Order Classification (Garine & Chakrabortty 2025).md",
-    "00_MOC_and_Architecture/_Master_Supply_Chain_Engine_MOC.md",
     "Welcome.md",
     "06_Gaps_and_Future_Roadmap/Computational Scalability & Edge Deployment Gap.md",
     "06_Gaps_and_Future_Roadmap/Autonomous Multi-Agent Conflict Resolution Gap.md",
@@ -215,7 +212,6 @@
     "05_Research_Papers/Paper - MARIOD Multi-Agent Reinforcement Learning (Yang et al. 2025).md",
     "05_Research_Papers/Paper - Technological Sustainability Black-Box to Insight (Vacchi et al. 2025).md",
     "05_Research_Papers/Paper - Drone Routing Metaheuristics (Lakhwani & Sinjana 2025).md",
-    "05_Research_Papers/Paper - DRL and Fractional Packing in Healthcare Waste (Khallaf et al. 2025).md",
     "06_Gaps_and_Future_Roadmap",
     "05_Research_Papers",
     "04_Metrics_and_Evaluation",
